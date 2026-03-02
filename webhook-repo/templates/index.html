@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Activity Stream</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --text-color: #c9d1d9;
+            --card-bg: #161b22;
+            --border-color: #30363d;
+            --dim-text: #8b949e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0;
+            color: #fff;
+        }
+        
+        .status {
+            font-size: 0.875rem;
+            color: var(--dim-text);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #238636;
+            border-radius: 50%;
+            box-shadow: 0 0 5px #238636;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        .event-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .event-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .event-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            border-color: var(--dim-text);
+        }
+
+        .event-icon {
+            font-size: 1.25rem;
+            padding-top: 0.1rem;
+        }
+
+        .action-push .event-icon { color: #8957e5; }
+        .action-pull_request .event-icon { color: #3fb950; }
+        .action-merge .event-icon { color: #a371f7; }
+
+        .event-details {
+            flex-grow: 1;
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .event-text {
+            color: #fff;
+        }
+
+        .event-text span {
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            background-color: rgba(240, 246, 252, 0.1);
+            padding: 0.15rem 0.3rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: var(--text-color);
+        }
+
+        .event-meta {
+            font-size: 0.8rem;
+            color: var(--dim-text);
+            margin-top: 0.4rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--dim-text);
+            background-color: var(--card-bg);
+            border: 1px dashed var(--border-color);
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Action Center</h1>
+            <div class="status">
+                <div class="status-dot"></div>
+                Polling MongoDB (15s)
+            </div>
+        </header>
+
+        <div id="eventList" class="event-list">
+            <div class="empty-state">
+                Waiting for incoming webhooks...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const getIconForAction = (action) => {
+            if (action === 'PUSH') return '🚀';
+            if (action === 'PULL_REQUEST') return '🔄';
+            if (action === 'MERGE') return '✅';
+            return '📄';
+        };
+
+        const formatEventText = (event) => {
+            const author = `"${event.author}"`;
+            const time = event.timestamp;
+            const toBranch = `"${event.to_branch}"`;
+            
+            if (event.action === 'PUSH') {
+                return `${author} pushed to ${toBranch} on ${time}`;
+            } else if (event.action === 'PULL_REQUEST') {
+                const fromBranch = `"${event.from_branch}"`;
+                return `${author} submitted a pull request from ${fromBranch} to ${toBranch} on ${time}`;
+            } else if (event.action === 'MERGE') {
+                const fromBranch = `"${event.from_branch}"`;
+                return `${author} merged branch ${fromBranch} to ${toBranch} on ${time}`;
+            }
+            return 'Unknown event type';
+        };
+
+        const createEventElement = (event) => {
+            const el = document.createElement('div');
+            el.className = `event-card action-${event.action.toLowerCase()}`;
+            
+            const text = formatEventText(event);
+            const formattedHTML = text.replace(/"([^"]+)"/g, '<span>"$1"</span>');
+
+            el.innerHTML = `
+                <div class="event-icon">${getIconForAction(event.action)}</div>
+                <div class="event-details">
+                    <div class="event-text">${formattedHTML}</div>
+                    <div class="event-meta">Req ID: ${event.request_id || 'N/A'}</div>
+                </div>
+            `;
+            return el;
+        };
+
+        const fetchEvents = async () => {
+            try {
+                const res = await fetch('/api/events');
+                if (!res.ok) throw new Error('Network response was not ok');
+                
+                const events = await res.json();
+                const eventList = document.getElementById('eventList');
+                
+                if (events.length === 0) {
+                    eventList.innerHTML = `
+                        <div class="empty-state">
+                            Waiting for incoming webhooks...
+                        </div>`;
+                } else {
+                    eventList.innerHTML = '';
+                    events.forEach(event => {
+                        eventList.appendChild(createEventElement(event));
+                    });
+                }
+            } catch (err) {
+                console.error("Failed to poll events", err);
+            }
+        };
+
+        fetchEvents();
+        setInterval(fetchEvents, 15000);
+    </script>
+</body>
+</html>
