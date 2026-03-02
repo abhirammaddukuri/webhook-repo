@@ -1,0 +1,36 @@
+# Vercel Speed Insights Implementation
+
+## Summary
+Successfully added Vercel Speed Insights to the webhook-repo Flask application following the official documentation for HTML-based applications.
+
+## Changes Made
+
+### Modified Files
+- **templates/index.html** - Added Speed Insights script tags before the closing `</body>` tag
+
+### Implementation Details
+According to the Vercel Speed Insights documentation for HTML applications, two script tags were added:
+
+1. **Initialization script**: Sets up the `window.si` function and queue for Speed Insights
+2. **Deferred loader script**: Loads the Speed Insights tracking script from `/_vercel/speed-insights/script.js`
+
+These scripts were placed at the end of the HTML body, just before the closing `</body>` tag, as recommended in the documentation.
+
+## What This Enables
+Once deployed to Vercel with Speed Insights enabled in the project dashboard:
+- Automatic tracking of Core Web Vitals (LCP, FID, CLS, TTFB, FCP, INP)
+- Real User Monitoring (RUM) data collection
+- Performance metrics visible in the Vercel Speed Insights dashboard
+- The script will load from the `/_vercel/speed-insights/*` routes after deployment
+
+## Additional Notes
+- No package installation was required for the HTML implementation
+- No build steps or lock files needed to be updated (Flask app with no JavaScript dependencies)
+- The implementation follows the exact pattern from the official Vercel Speed Insights documentation
+- Line endings were normalized to Unix format (LF) during the implementation
+
+## Next Steps (Post-Deployment)
+1. Enable Speed Insights in the Vercel dashboard for this project
+2. Deploy the application to Vercel
+3. Verify that `/_vercel/speed-insights/script.js` is accessible after deployment
+4. View performance data in the Speed Insights dashboard after user traffic
