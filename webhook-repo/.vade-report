@@ -1,0 +1,41 @@
+# Vercel Speed Insights Implementation
+
+## Summary
+Successfully integrated Vercel Speed Insights into the Flask webhook application.
+
+## Changes Made
+
+### Modified Files:
+- **templates/index.html** - Added Vercel Speed Insights tracking scripts
+
+## Implementation Details
+
+Added the following Speed Insights scripts to the `index.html` file, just before the closing `</body>` tag:
+
+1. **Speed Insights initialization script**: Initializes the `window.si` function and queue (`window.siq`) to capture analytics before the main script loads.
+
+2. **Speed Insights tracking script**: Deferred loading of the Vercel Speed Insights script from `/_vercel/speed-insights/script.js`.
+
+These scripts were added according to the Vercel Speed Insights documentation for HTML-based applications, following the pattern:
+```html
+<script>
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+```
+
+## Notes
+
+- This is an HTML-based Flask application, so no package installation was required (unlike React, Next.js, etc.).
+- The Speed Insights scripts were placed at the end of the `<body>` tag as recommended.
+- The implementation uses the defer attribute to ensure non-blocking script loading.
+- After deploying to Vercel and enabling Speed Insights in the dashboard, the `/_vercel/speed-insights/script.js` route will be automatically available.
+- Also normalized the file's line endings from Windows (CRLF) to Unix (LF) for consistency.
+
+## Next Steps
+
+To complete the Speed Insights setup:
+1. Deploy the application to Vercel
+2. Enable Speed Insights in the Vercel dashboard (Project → Speed Insights tab → Enable)
+3. After deployment, verify the script is loading by checking for `/_vercel/speed-insights/script.js` in the page source
+4. Monitor performance metrics in the Vercel dashboard
